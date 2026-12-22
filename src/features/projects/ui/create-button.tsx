@@ -10,8 +10,9 @@ const ProjectCreateButton = () => {
       <SidebarGroupContent>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => dispatch(openDialog())} asChild>
-              <span><Plus /> Create Project</span>
+            <SidebarMenuButton onClick={() => dispatch(openDialog())}>
+              <Plus />
+              <span>Create project</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

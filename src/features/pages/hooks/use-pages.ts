@@ -2,11 +2,11 @@ import { useCreatePageMutation, useDeletePageMutation, useGetPageByIdQuery, useG
 
 export const usePages = (projectId?: number, pageId?: number) => {
 
-  const { data: pages, isLoading, isError } = useGetPagesByProjectIdQuery(projectId!, {
+  const { currentData: pages, isLoading, isError } = useGetPagesByProjectIdQuery(projectId!, {
     skip: !projectId,
   })
 
-  const { data: page, isLoading: isPageLoading, isError: isPageError } = useGetPageByIdQuery(pageId!, {
+  const { currentData: page, isLoading: isPageLoading, isError: isPageError } = useGetPageByIdQuery(pageId!, {
     skip: !pageId,
   })
 

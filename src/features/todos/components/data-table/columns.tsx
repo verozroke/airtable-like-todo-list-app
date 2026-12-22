@@ -1,20 +1,30 @@
-"use client"
-
-import type { Todo } from "@/shared/types/todo"
-import { Label } from "@/shared/ui/label"
-import { Switch } from "@/shared/ui/switch"
-import { type ColumnDef } from "@tanstack/react-table"
-import { ArrowUpDown, MoreHorizontal } from "lucide-react"
-import { Button } from "@/shared/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu"
+import { formatDay, isOverdue } from "@/lib/dates"
+import type { Todo, TodoStatus } from "@/shared/types/todo"
 import { Checkbox } from "@/shared/ui/checkbox"
+import { Switch } from "@/shared/ui/switch"
+import type { ColumnDef, RowData } from "@tanstack/react-table"
+import { statusOrder } from "../../statuses"
+import type { TodoPatch } from "../../api/todos.api"
+import { DeadlinePicker } from "../cells/deadline-picker"
+import { EditableText } from "../cells/editable-text"
+import { StatusSelect } from "../cells/status-select"
+import { TodoMenu } from "../cells/todo-menu"
+import { SortHeader } from "./sort-header"
+
+declare module "@tanstack/react-table" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface TableMeta<TData extends RowData> {
+    save: (id: number, patch: TodoPatch) => void
+    onEdit: (todo: Todo) => void
+    onDuplicate: (todo: Todo) => void
+    onDelete: (todo: Todo) => void
+  }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
+    label?: string
+    className?: string
+  }
+}
 
 export const columns: ColumnDef<Todo>[] = [
   {
@@ -33,102 +43,103 @@ export const columns: ColumnDef<Todo>[] = [
       <Checkbox
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
+        aria-label={`Select ${row.original.title}`}
       />
     ),
+    meta: { className: "sticky left-0 z-[1] w-10 min-w-10 pl-3" },
     enableSorting: false,
     enableHiding: false,
   },
   {
     accessorKey: "title",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Title
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      )
-    },
+    header: SortHeader,
+    cell: ({ row, table }) => (
+      <EditableText
+        value={row.original.title}
+        label="Title"
+        required
+        className="font-medium"
+        onSave={(title) => table.options.meta?.save(row.original.id, { title })}
+      />
+    ),
+    meta: { label: "Title", className: "sticky left-10 z-[1] w-64 min-w-64 max-w-64" },
+    sortingFn: "text",
+    enableHiding: false,
   },
   {
     accessorKey: "status",
-    header: "Status",
-    cell: ({ row }) => {
-
-      return <span className="capitalize">{row.getValue("status") as string}</span>
-    }
+    header: SortHeader,
+    cell: ({ row, table }) => (
+      <StatusSelect
+        value={row.original.status}
+        onChange={(status) => table.options.meta?.save(row.original.id, { status })}
+        className="w-36 px-2"
+      />
+    ),
+    meta: { label: "Status", className: "w-40" },
+    sortingFn: (a, b) => statusOrder(a.original.status) - statusOrder(b.original.status),
+    filterFn: (row, _id, wanted: TodoStatus[]) => wanted.includes(row.original.status),
   },
   {
-    accessorKey: "deadline",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Deadline
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      )
-    },
+    id: "deadline",
+    accessorFn: (todo) => todo.deadline || undefined, // tasks without a date always go last
+    header: SortHeader,
+    cell: ({ row, table }) => (
+      <DeadlinePicker
+        value={row.original.deadline}
+        overdue={isOverdue(row.original)}
+        onChange={(deadline) => table.options.meta?.save(row.original.id, { deadline })}
+        className="w-32 px-2"
+      />
+    ),
+    meta: { label: "Deadline", className: "w-36" },
+    sortingFn: "basic",
+    sortUndefined: "last",
+    sortDescFirst: false,
+  },
+  {
+    accessorKey: "description",
+    header: "Description",
+    cell: ({ row, table }) => (
+      <EditableText
+        value={row.original.description}
+        label="Description"
+        placeholder="Add a description"
+        onSave={(description) => table.options.meta?.save(row.original.id, { description })}
+      />
+    ),
+    meta: { label: "Description", className: "min-w-48 max-w-80" },
+    enableSorting: false,
   },
   {
     accessorKey: "completed",
     header: "Completed",
-    cell: ({ row }) => {
-      return <div className="flex items-center space-x-2">
-        <Switch checked={row.getValue("completed") as boolean} id="airplane-mode" />
-        <Label htmlFor="airplane-mode">{row.getValue("completed") ? "Completed" : "Not completed"}</Label>
-      </div>
-    }
+    cell: ({ row, table }) => (
+      <Switch
+        checked={row.original.completed}
+        aria-label={`${row.original.title}: completed`}
+        onCheckedChange={(on) => table.options.meta?.save(row.original.id, { status: on ? "completed" : "not started" })}
+      />
+    ),
+    meta: { label: "Completed", className: "w-24" },
+    enableSorting: false,
   },
   {
     accessorKey: "created_at",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Created At
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      )
-    },
-    cell: ({ row }) => {
-      return <span className="text-right">{(row.getValue("created_at") as Date).toLocaleDateString()}</span>
-    }
+    header: SortHeader,
+    cell: ({ row }) => <span className="text-muted-foreground px-2">{formatDay(row.original.created_at)}</span>,
+    meta: { label: "Created", className: "w-32" },
+    sortingFn: "basic",
+    sortDescFirst: false,
   },
   {
     id: "actions",
-    cell: ({ row }) => {
-      const todo = row.original
-
-      return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => navigator.clipboard.writeText(todo.id.toString())}
-            >
-              Copy task ID
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>View task</DropdownMenuItem>
-            <DropdownMenuItem>Edit task</DropdownMenuItem>
-            <DropdownMenuItem>Delete task</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )
+    cell: ({ row, table }) => {
+      const { onEdit, onDuplicate, onDelete } = table.options.meta!
+      return <TodoMenu todo={row.original} onEdit={onEdit} onDuplicate={onDuplicate} onDelete={onDelete} />
     },
+    meta: { className: "w-12" },
+    enableSorting: false,
+    enableHiding: false,
   },
 ]

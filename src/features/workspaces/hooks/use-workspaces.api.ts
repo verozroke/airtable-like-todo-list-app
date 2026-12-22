@@ -1,4 +1,4 @@
-import { useCreateWorkspaceMutation, useDeleteWorkspaceMutation, useGetWorkspacesByUserIdQuery, useGetWorkspaceByIdQuery } from "../api/workspaces.api"
+import { useCreateWorkspaceMutation, useDeleteWorkspaceMutation, useGetWorkspacesByUserIdQuery, useGetWorkspaceByIdQuery, useUpdateWorkspaceMutation } from "../api/workspaces.api"
 
 export const useWorkspaces = (userId?: number, workspaceId?: number) => {
 
@@ -7,10 +7,11 @@ export const useWorkspaces = (userId?: number, workspaceId?: number) => {
   })
 
 
-  const { data: workspace, isLoading: isWorkspaceLoading, isError: isWorkspaceError } = useGetWorkspaceByIdQuery(workspaceId!, {
+  const { currentData: workspace, isLoading: isWorkspaceLoading, isError: isWorkspaceError } = useGetWorkspaceByIdQuery(workspaceId!, {
     skip: !workspaceId,
   })
   const [createWorkspace, createStatus] = useCreateWorkspaceMutation()
+  const [updateWorkspace] = useUpdateWorkspaceMutation()
   const [deleteWorkspace] = useDeleteWorkspaceMutation()
 
 
@@ -25,6 +26,7 @@ export const useWorkspaces = (userId?: number, workspaceId?: number) => {
     isWorkspaceError,
     createWorkspace,
     createStatus,
+    updateWorkspace,
     deleteWorkspace
   }
 }

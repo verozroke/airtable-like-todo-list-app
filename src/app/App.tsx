@@ -6,7 +6,7 @@ import { Toaster } from "@/shared/ui/sonner"
 function App() {
   return (
     <>
-      <Toaster />
+      <Toaster theme="light" />
       <SidebarProvider>
         <AuthGate>
           <AppRoutes />

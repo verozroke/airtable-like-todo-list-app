@@ -1,47 +1,33 @@
-import { fetchBaseQuery } from "@reduxjs/toolkit/query";
+import { baseQuery } from "@/app/base-query";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import type { Todo } from "../../../shared/types/todo";
-import type { RootState } from "../../../app/store";
 
 
-type CreateTodoRequest = {
-  user_id: number
-  title: string
-  completed: boolean
-}
+export type CreateTodoRequest = Pick<Todo, "page_id" | "title"> &
+  Partial<Pick<Todo, "status" | "deadline" | "description" | "completed">>
 
-type UpdateTodoRequest = {
-  id: number
-  title?: string
-  completed?: boolean
-}
+export type TodoPatch = Partial<Pick<Todo, "title" | "status" | "deadline" | "description" | "completed">>
+
+type UpdateTodoRequest = TodoPatch & { id: number }
+
+// A list depends on every task in it and on "LIST", which changes when tasks appear or go away.
+const listTags = (result: Todo[] | undefined) => [
+  { type: "Todos" as const, id: "LIST" },
+  ...(result ?? []).map(({ id }) => ({ type: "Todos" as const, id })),
+]
 
 
 export const todosApi = createApi({
-  baseQuery: fetchBaseQuery({
-    baseUrl: 'http://localhost:3000',
-    prepareHeaders(headers, { getState }) {
-      const token = (getState() as RootState).auth.token;
-      if (token) headers.set('Authorization', `Bearer ${token}`);
-      return headers
-    }
-  }),
+  baseQuery,
   reducerPath: 'todosApi',
   tagTypes: ["Todos"], // для кеш-инвалидаторов
   endpoints: builder => ({
 
-    // GET ALL TODOS
-    getTodos: builder.query<Todo[], void>({
-      query: () => '/todos',
-      providesTags: ["Todos"]
+    // GET TODOS OF ONE PAGE
+    getTodosByPageId: builder.query<Todo[], number>({
+      query: (pageId) => `/todos/page/${pageId}`,
+      providesTags: listTags
     }),
-
-    // GET TODO BY ID 
-    getTodo: builder.query<Todo, number>({
-      query: (id) => `/todos/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "Todos", id }]
-    }),
-
 
     // CREATE TODO
     createTodo: builder.mutation<Todo, CreateTodoRequest>({
@@ -50,7 +36,7 @@ export const todosApi = createApi({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ["Todos"] // обновляет кэш при мутации
+      invalidatesTags: [{ type: "Todos", id: "LIST" }] // обновляет кэш при мутации
     }),
 
     // UPDATE TODO
@@ -60,6 +46,17 @@ export const todosApi = createApi({
         method: 'PUT',
         body: patch,
       }),
+      // The cell shows the new value at once and goes back if the server refuses it.
+      async onQueryStarted({ id, ...patch }, { dispatch, getState, queryFulfilled }) {
+        const undo = todosApi.util
+          .selectInvalidatedBy(getState(), [{ type: "Todos", id }])
+          .filter((query) => query.endpointName === "getTodosByPageId")
+          .map((query) => dispatch(todosApi.util.updateQueryData("getTodosByPageId", query.originalArgs as number, (todos) => {
+            const todo = todos.find((t) => t.id === id)
+            if (todo) Object.assign(todo, patch)
+          })))
+        queryFulfilled.catch(() => undo.forEach((patchResult) => patchResult.undo()))
+      },
       invalidatesTags: (_result, _error, { id }) => [{ type: "Todos", id }]
     }),
 
@@ -70,15 +67,14 @@ export const todosApi = createApi({
         url: `/todos/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (_result, _error, id) => [{ type: "Todos", id }]
+      invalidatesTags: [{ type: "Todos", id: "LIST" }]
     }),
   })
 })
 
 
 export const {
-  useGetTodosQuery,
-  useGetTodoQuery,
+  useGetTodosByPageIdQuery,
   useCreateTodoMutation,
   useDeleteTodoMutation,
   useUpdateTodoMutation,

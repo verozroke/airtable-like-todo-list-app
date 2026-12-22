@@ -1,6 +1,6 @@
-import type { RootState } from "@/app/store";
+import { baseQuery } from "@/app/base-query";
 import type { Workspace } from "@/shared/types/workspace";
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 
 type CreateWorkspaceRequest = {
   title: string
@@ -8,34 +8,31 @@ type CreateWorkspaceRequest = {
 }
 
 type UpdateWorkspaceRequest = {
-  id?: number
+  id: number
   title?: string
-  created_at?: Date
   user_id?: number
 }
 
 
+// A list depends on every item in it and on "LIST", which changes when items appear or go away.
+const listTags = (result: Workspace[] | undefined) => [
+  { type: 'Workspaces' as const, id: 'LIST' },
+  ...(result ?? []).map(({ id }) => ({ type: 'Workspaces' as const, id })),
+]
+
 export const workspacesApi = createApi({
   reducerPath: "workspacesApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: "http://localhost:3000",
-    prepareHeaders(headers, { getState }) {
-      const token = (getState() as RootState).auth.token;
-      if (token) headers.set("Authorization", `Bearer ${token}`);
-      return headers;
-    }
-  }),
+  baseQuery,
   tagTypes: ['Workspaces'],
   endpoints: builder => ({
     getWorkspacesByUserId: builder.query<Workspace[], number>({
       query: (userId) => `/api/workspaces/user/${userId}`,
-      providesTags: (_result, _error, id) => [{ type: "Workspaces", id }]
+      providesTags: listTags
     }),
-
 
     getWorkspaces: builder.query<Workspace[], void>({
       query: () => `/api/workspaces`,
-      providesTags: ['Workspaces']
+      providesTags: listTags
     }),
 
     getWorkspaceById: builder.query<Workspace, number>({
@@ -49,7 +46,7 @@ export const workspacesApi = createApi({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['Workspaces']
+      invalidatesTags: [{ type: 'Workspaces', id: 'LIST' }]
     }),
 
     updateWorkspace: builder.mutation<Workspace, UpdateWorkspaceRequest>({
@@ -66,10 +63,11 @@ export const workspacesApi = createApi({
         url: `/api/workspaces/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (_result, _error, id) => [{ type: 'Workspaces', id }],
+      // not the item itself: asking the server for it again would only bring a 404
+      invalidatesTags: [{ type: 'Workspaces', id: 'LIST' }],
     }),
   })
 })
 
 
-export const { useCreateWorkspaceMutation, useDeleteWorkspaceMutation, useGetWorkspacesByUserIdQuery, useGetWorkspaceByIdQuery } = workspacesApi
+export const { useCreateWorkspaceMutation, useDeleteWorkspaceMutation, useGetWorkspacesByUserIdQuery, useGetWorkspaceByIdQuery, useUpdateWorkspaceMutation } = workspacesApi

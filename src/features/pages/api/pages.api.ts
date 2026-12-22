@@ -1,6 +1,6 @@
-import type { RootState } from "@/app/store";
+import { baseQuery } from "@/app/base-query";
 import type { Page } from "@/shared/types/page";
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 
 type CreatePageRequest = {
   title: string
@@ -8,33 +8,30 @@ type CreatePageRequest = {
 }
 
 type UpdatePageRequest = {
-  id?: number
+  id: number
   title?: string
-  created_at?: Date
   project_id?: number
 }
 
+// A list depends on every item in it and on "LIST", which changes when items appear or go away.
+const listTags = (result: Page[] | undefined) => [
+  { type: 'Pages' as const, id: 'LIST' },
+  ...(result ?? []).map(({ id }) => ({ type: 'Pages' as const, id })),
+]
+
 export const pagesApi = createApi({
   reducerPath: "pagesApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: "http://localhost:3000",
-    prepareHeaders(headers, { getState }) {
-      const token = (getState() as RootState).auth.token;
-      if (token) headers.set("Authorization", `Bearer ${token}`);
-      return headers;
-    }
-  }),
+  baseQuery,
   tagTypes: ['Pages'],
   endpoints: builder => ({
     getPagesByProjectId: builder.query<Page[], number>({
       query: (projectId) => `/api/pages/project/${projectId}`,
-      providesTags: (_result, _error, id) => [{ type: "Pages", id }]
+      providesTags: listTags
     }),
-
 
     getPages: builder.query<Page[], void>({
       query: () => `/api/pages`,
-      providesTags: ['Pages']
+      providesTags: listTags
     }),
 
     getPageById: builder.query<Page, number>({
@@ -48,7 +45,7 @@ export const pagesApi = createApi({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['Pages']
+      invalidatesTags: [{ type: 'Pages', id: 'LIST' }]
     }),
 
     updatePage: builder.mutation<Page, UpdatePageRequest>({
@@ -65,7 +62,8 @@ export const pagesApi = createApi({
         url: `/api/pages/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (_result, _error, id) => [{ type: 'Pages', id }],
+      // not the item itself: asking the server for it again would only bring a 404
+      invalidatesTags: [{ type: 'Pages', id: 'LIST' }],
     }),
   })
 })

@@ -7,6 +7,7 @@ import SignUpPage from "@/features/auth/pages/sign-up"
 
 // Main protected page (page-details)
 import PageDetails from "@/features/pages/pages/page-details"
+import { HomeIndex, ProjectIndex, WorkspaceIndex } from "./index-pages"
 
 export const AppRoutes = () => {
   return (
@@ -17,17 +18,10 @@ export const AppRoutes = () => {
 
       {/* PROTECTED */}
       <Route element={<ProtectedRoute />}>
-        {/* When selecting workspace, redirect to its first group */}
-        <Route
-          path="/workspace/:workspaceId"
-          element={<Navigate to="group/1/page/1" replace />}
-        />
-
-        {/* When selecting a group, redirect to its first page */}
-        <Route
-          path="/workspace/:workspaceId/group/:groupId"
-          element={<Navigate to="page/1" replace />}
-        />
+        {/* First workspace, its first project, its first page */}
+        <Route path="/" element={<HomeIndex />} />
+        <Route path="/workspace/:workspaceId" element={<WorkspaceIndex />} />
+        <Route path="/workspace/:workspaceId/group/:groupId" element={<ProjectIndex />} />
 
         {/* FINAL PAGE ROUTE */}
         <Route
@@ -35,9 +29,6 @@ export const AppRoutes = () => {
           element={<PageDetails />}
         />
       </Route>
-
-      {/* ROOT */}
-      <Route path="/" element={<Navigate to="/workspace/1" replace />} />
 
       {/* NOT FOUND */}
       <Route path="*" element={<Navigate to="/" replace />} />

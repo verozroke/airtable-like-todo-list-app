@@ -2,12 +2,10 @@ import { createSlice } from "@reduxjs/toolkit";
 
 type PageState = {
   isDialogOpen: boolean
-  selectedPage: number
 }
 
 const initialState: PageState = {
   isDialogOpen: false,
-  selectedPage: 1
 }
 
 const pagesSlice = createSlice({
@@ -20,13 +18,9 @@ const pagesSlice = createSlice({
     closeDialog: (state) => {
       state.isDialogOpen = false
     },
-
-    setSelectedPage: (state, action: { payload: number }) => {
-      state.selectedPage = action.payload;
-    },
   }
 })
 
 
-export const { openDialog, closeDialog, setSelectedPage } = pagesSlice.actions;
+export const { openDialog, closeDialog } = pagesSlice.actions;
 export default pagesSlice.reducer

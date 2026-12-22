@@ -1,22 +1,16 @@
-import { useAppDispatch } from '@/app/hooks'
 import type { Workspace } from '@/shared/types/workspace'
 import { DropdownMenuItem } from '@/shared/ui/dropdown-menu'
-import { Briefcase } from 'lucide-react'
-import { setSelectedWorkspace } from '../slices/workspaces.slice'
+import { Briefcase, Check } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { paths } from '@/routes/paths'
 
-const WorkspaceMenuItem = ({ workspace }: { workspace: Workspace }) => {
+const WorkspaceMenuItem = ({ workspace, isCurrent }: { workspace: Workspace, isCurrent: boolean }) => {
   const navigate = useNavigate()
-  const dispatch = useAppDispatch()
-
-  const choose = async () => {
-    dispatch(setSelectedWorkspace(workspace.id))
-    navigate(`/workspace/${workspace.id}/`)
-  }
 
   return (
-    <DropdownMenuItem onClick={() => choose()} className="w-60">
-      <Briefcase /> {workspace.title}
+    <DropdownMenuItem onClick={() => navigate(paths.workspace(workspace.id))}>
+      <Briefcase /> <span className="truncate">{workspace.title}</span>
+      {isCurrent && <Check className="ml-auto" />}
     </DropdownMenuItem>
   )
 }

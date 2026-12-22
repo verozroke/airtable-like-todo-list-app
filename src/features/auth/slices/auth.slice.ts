@@ -1,7 +1,5 @@
 import type { User } from "@/shared/types/user";
-import { createSlice } from "@reduxjs/toolkit";
-
-const savedAuth = JSON.parse(localStorage.getItem("auth") || "null");
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 type AuthState = {
   user: User | null,
@@ -9,34 +7,44 @@ type AuthState = {
   isLoggedIn: boolean,
 }
 
-const initialState: AuthState = savedAuth || {
+const signedOut: AuthState = {
   user: null,
   token: null,
   isLoggedIn: false,
 };
 
+// Storage can be blocked (private mode, embedded page); the session then lasts until reload.
+function load(): AuthState {
+  try {
+    return JSON.parse(localStorage.getItem("auth") || "null") || signedOut;
+  } catch {
+    return signedOut;
+  }
+}
+
+function save(state: AuthState | null) {
+  try {
+    if (state) localStorage.setItem("auth", JSON.stringify(state));
+    else localStorage.removeItem("auth");
+  } catch {
+    // see above
+  }
+}
+
 const authSlice = createSlice({
   name: "auth",
-  initialState,
+  initialState: load,
   reducers: {
-    setCredentials: (state, action) => {
+    setCredentials: (_state, action: PayloadAction<{ user: User; token: string }>) => {
       const { user, token } = action.payload;
-      state.user = user;
-      state.token = token;
-      state.isLoggedIn = true;
-
-      localStorage.setItem(
-        "auth",
-        JSON.stringify({ user, token, isLoggedIn: true })
-      );
+      const next = { user, token, isLoggedIn: true };
+      save(next);
+      return next;
     },
 
-    logout: (state) => {
-      state.user = null;
-      state.token = null;
-      state.isLoggedIn = false;
-
-      localStorage.removeItem("auth");
+    logout: () => {
+      save(null);
+      return signedOut;
     },
   },
 });

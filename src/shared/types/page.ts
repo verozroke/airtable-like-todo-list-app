@@ -2,5 +2,5 @@ export type Page = {
   id: number
   project_id: number
   title: string
-  created_at: Date
+  created_at: string
 }

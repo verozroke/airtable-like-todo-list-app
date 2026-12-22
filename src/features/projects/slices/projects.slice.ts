@@ -2,12 +2,13 @@ import { createSlice } from "@reduxjs/toolkit";
 
 type ProjectState = {
   isDialogOpen: boolean
-  selectedProject: number
+  /** Project the "Create page" dialog adds a page to. */
+  selectedProject: number | null
 }
 
 const initialState: ProjectState = {
   isDialogOpen: false,
-  selectedProject: 1
+  selectedProject: null
 }
 
 const projectsSlice = createSlice({

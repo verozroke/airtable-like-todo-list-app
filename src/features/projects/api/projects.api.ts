@@ -1,6 +1,6 @@
-import type { RootState } from "@/app/store";
+import { baseQuery } from "@/app/base-query";
 import type { Project } from "@/shared/types/project";
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { createApi } from "@reduxjs/toolkit/query/react";
 
 type CreateProjectRequest = {
   title: string
@@ -8,33 +8,30 @@ type CreateProjectRequest = {
 }
 
 type UpdateProjectRequest = {
-  id?: number
+  id: number
   title?: string
-  created_at?: Date
   workspace_id?: number
 }
 
+// A list depends on every item in it and on "LIST", which changes when items appear or go away.
+const listTags = (result: Project[] | undefined) => [
+  { type: 'Projects' as const, id: 'LIST' },
+  ...(result ?? []).map(({ id }) => ({ type: 'Projects' as const, id })),
+]
+
 export const projectsApi = createApi({
   reducerPath: "projectsApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: "http://localhost:3000",
-    prepareHeaders(headers, { getState }) {
-      const token = (getState() as RootState).auth.token;
-      if (token) headers.set("Authorization", `Bearer ${token}`);
-      return headers;
-    }
-  }),
+  baseQuery,
   tagTypes: ['Projects'],
   endpoints: builder => ({
     getProjectsByWorkspaceId: builder.query<Project[], number>({
       query: (workspaceId) => `/api/projects/workspace/${workspaceId}`,
-      providesTags: (_result, _error, id) => [{ type: "Projects", id }]
+      providesTags: listTags
     }),
-
 
     getProjects: builder.query<Project[], void>({
       query: () => `/api/projects`,
-      providesTags: ['Projects']
+      providesTags: listTags
     }),
 
     getProjectById: builder.query<Project, number>({
@@ -48,7 +45,7 @@ export const projectsApi = createApi({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['Projects']
+      invalidatesTags: [{ type: 'Projects', id: 'LIST' }]
     }),
 
     updateProject: builder.mutation<Project, UpdateProjectRequest>({
@@ -65,7 +62,8 @@ export const projectsApi = createApi({
         url: `/api/projects/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: (_result, _error, id) => [{ type: 'Projects', id }],
+      // not the item itself: asking the server for it again would only bring a 404
+      invalidatesTags: [{ type: 'Projects', id: 'LIST' }],
     }),
   })
 })

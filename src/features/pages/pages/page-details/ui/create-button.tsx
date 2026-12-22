@@ -12,21 +12,12 @@ const PageCreateButton = ({ projectId }: { projectId: number }) => {
   }
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton onClick={() => open()} className='text-xs'>
+      <SidebarMenuButton onClick={() => open()} className='text-muted-foreground'>
         <Plus />
-        <span>Create Page</span>
+        <span>Create page</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
 }
 
 export default PageCreateButton
-
-
-
-
-
-
-
-
-

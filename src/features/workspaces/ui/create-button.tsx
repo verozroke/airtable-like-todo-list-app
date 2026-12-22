@@ -6,8 +6,8 @@ import { useAppDispatch } from '@/app/hooks'
 const WorkspaceCreateButton = () => {
   const dispatch = useAppDispatch()
   return (
-    <DropdownMenuItem onClick={() => dispatch(openDialog())} className="w-60">
-      <Plus /> Create Workspace
+    <DropdownMenuItem onClick={() => dispatch(openDialog())}>
+      <Plus /> Create workspace
     </DropdownMenuItem>
   )
 }

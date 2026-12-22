@@ -15,6 +15,8 @@ import {
 } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { Link } from "react-router-dom";
+import { DEMO } from "@/app/base-query";
+import { DemoButton } from "./demo-button";
 
 type AuthFormProps = {
   mode: "login" | "signup";
@@ -61,9 +63,10 @@ export function AuthForm({
         <CardContent>
           <form onSubmit={onSubmit}>
             <FieldGroup>
+              {DEMO && isLogin && <DemoButton />}
               <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
                 {isLogin
-                  ? "Login with email"
+                  ? (DEMO ? "or login with email" : "Login with email")
                   : "Enter your registration details"}
               </FieldSeparator>
               {/* NAME FIELD (ONLY SIGNUP) */}
@@ -74,6 +77,7 @@ export function AuthForm({
                     id="name"
                     placeholder="Your name"
                     value={name}
+                    autoComplete="name"
                     required
                     onChange={(e) => setName?.(e.target.value)}
                   />
@@ -88,6 +92,7 @@ export function AuthForm({
                   type="email"
                   value={email}
                   placeholder="m@example.com"
+                  autoComplete="email"
                   required
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -100,6 +105,7 @@ export function AuthForm({
                   id="password"
                   type="password"
                   value={password}
+                  autoComplete={isLogin ? "current-password" : "new-password"}
                   required
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -116,7 +122,7 @@ export function AuthForm({
                 </Button>
 
                 {error && (
-                  <p className="text-red-500 text-sm mt-2 text-center">{error}</p>
+                  <p className="text-destructive text-sm mt-2 text-center">{error}</p>
                 )}
 
                 <FieldDescription className="text-center">
@@ -141,18 +147,6 @@ export function AuthForm({
           </form>
         </CardContent>
       </Card>
-
-      <FieldDescription className="px-6 text-center">
-        By continuing, you agree to our{" "}
-        <a href="#" className="underline">
-          Terms of Service
-        </a>{" "}
-        and{" "}
-        <a href="#" className="underline">
-          Privacy Policy
-        </a>
-        .
-      </FieldDescription>
     </div>
   );
 }

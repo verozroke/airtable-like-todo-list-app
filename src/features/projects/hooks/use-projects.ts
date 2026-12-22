@@ -3,11 +3,11 @@ import { useCreateProjectMutation, useDeleteProjectMutation, useGetProjectByIdQu
 export const useProjects = (workspaceId?: number, projectId?: number,) => {
 
 
-  const { data: projects, isLoading, isError } = useGetProjectsByWorkspaceIdQuery(workspaceId!, {
+  const { currentData: projects, isLoading, isError } = useGetProjectsByWorkspaceIdQuery(workspaceId!, {
     skip: !workspaceId,
   })
 
-  const { data: project, isLoading: isProjectLoading, isError: isProjectError } = useGetProjectByIdQuery(projectId!, {
+  const { currentData: project, isLoading: isProjectLoading, isError: isProjectError } = useGetProjectByIdQuery(projectId!, {
     skip: !projectId,
   })
 

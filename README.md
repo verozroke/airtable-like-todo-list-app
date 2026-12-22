@@ -1,73 +1,51 @@
-# React + TypeScript + Vite
+# Todo List App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Tasks in the spirit of Airtable: workspaces hold projects, projects hold pages,
+and every page is a table of tasks. The same tasks can be seen as a board by
+status.
 
-Currently, two official plugins are available:
+- edit the title, status, deadline and description right in the cells
+- select several rows and change or delete them at once
+- search, filter by status, sort, hide columns
+- move cards on the board with a mouse, or change the status on the card
+- on a phone the table turns into a list with the same actions
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+**Stack:** React 19, TypeScript, Vite, Redux Toolkit Query, React Router,
+TanStack Table, shadcn/ui, Tailwind CSS 4.
 
-## React Compiler
+## Run
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev                    # expects the API at http://localhost:3000
+VITE_DEMO=true npm run dev     # sample data, no server
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+| Variable           | Default                 | Meaning                                                      |
+| ------------------ | ----------------------- | ------------------------------------------------------------ |
+| `VITE_API_URL`     | `http://localhost:3000` | Address of the API                                           |
+| `VITE_DEMO`        | none                    | `true` answers the requests in the browser                   |
+| `VITE_HASH_ROUTER` | none                    | `true` keeps the route after `#`, for hosting without rewrites |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Demo
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+`src/demo` is the server inside the browser: `server.ts` answers the same
+requests as the API, `seed.ts` holds the sample data. Changes are kept in
+`localStorage`; "Reset sample data" is in the user menu.
+
+On Vercel: import the repository and set `VITE_DEMO=true`. `vercel.json` already
+sends every address to `index.html`. Any other static hosting works with the
+`dist` folder after `VITE_DEMO=true VITE_HASH_ROUTER=true npm run build`.
+
+## API
+
+The server is not in this repository. The client sends
+`Authorization: Bearer <token>` and expects errors as `{ "message": "..." }`.
+
+| Requests                                                                    | Notes                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `POST /auth/login`, `POST /auth/signup`, `GET /auth/me`                     | the first two return `{ user, token }`                       |
+| `GET /api/workspaces/user/:id`, `/api/projects/workspace/:id`, `/api/pages/project/:id` | lists                                            |
+| `GET, PUT, DELETE /api/{workspaces,projects,pages}/:id`, `POST /api/...`    | `title` plus the parent id                                   |
+| `GET /todos/page/:pageId`                                                   | tasks of one page                                            |
+| `POST /todos`, `PUT /todos/:id`, `DELETE /todos/:id`                        | `page_id`, `title`, `status`, `deadline`, `description`, `completed` |

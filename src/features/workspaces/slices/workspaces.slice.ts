@@ -2,12 +2,10 @@ import { createSlice } from "@reduxjs/toolkit";
 
 type WorkspaceState = {
   isDialogOpen: boolean
-  selectedWorkspace: number
 }
 
 const initialState: WorkspaceState = {
   isDialogOpen: false,
-  selectedWorkspace: 1
 }
 
 const workspacesSlice = createSlice({
@@ -20,13 +18,9 @@ const workspacesSlice = createSlice({
     closeDialog: (state) => {
       state.isDialogOpen = false
     },
-
-    setSelectedWorkspace: (state, action: { payload: number }) => {
-      state.selectedWorkspace = action.payload;
-    },
   }
 })
 
 
-export const { openDialog, closeDialog, setSelectedWorkspace } = workspacesSlice.actions;
+export const { openDialog, closeDialog } = workspacesSlice.actions;
 export default workspacesSlice.reducer

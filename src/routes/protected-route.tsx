@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/use-auth";
+import UserSidebar from "@/features/sidebar/sidebar";
 
 const ProtectedRoute = () => {
   const { token } = useAuth();
@@ -8,7 +9,12 @@ const ProtectedRoute = () => {
     return <Navigate to="/login" replace />;
   }
 
-  return <Outlet />;
+  return (
+    <>
+      <UserSidebar />
+      <Outlet />
+    </>
+  );
 };
 
 export default ProtectedRoute
